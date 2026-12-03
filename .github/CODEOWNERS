@@ -1,0 +1,10 @@
+# Dernière règle correspondante = celle qui s'applique : "*" doit rester en premier
+*                    @mohamedsirageeddine
+/core/               @Farahouiz
+/ran/                @Chaimaemaamou
+/app-urllc/          @Andahmou_Mouatassime
+/app-iot/            @Wissal-hs
+/monitoring/         @mwirzgane2014-ai
+/.env                @mohamedsirageeddine
+/docker-compose.yml  @mohamedsirageeddine
+/k8s/                @mohamedsirageeddine

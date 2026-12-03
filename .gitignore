@@ -1,0 +1,11 @@
+*.pcap
+*.pcapng
+*.log
+.venv/
+__pycache__/
+.DS_Store
+results/urllc/raw/
+results/prom/*.prom
+monitoring/prometheus/prometheus.yml
+monitoring/prometheus/alerts.yml
+k8s/base/secret.env

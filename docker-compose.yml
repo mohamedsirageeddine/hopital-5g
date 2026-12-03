@@ -1,0 +1,13 @@
+# Fusion : nécessite Docker Compose >= 2.20 (directive include)
+name: hopital5g
+include:
+  - path: core/docker-compose.yml
+    env_file: .env
+  - path: ran/docker-compose.yml
+    env_file: .env
+  - path: app-urllc/docker-compose.yml
+    env_file: .env
+  - path: app-iot/docker-compose.yml
+    env_file: .env
+  - path: monitoring/docker-compose.yml
+    env_file: .env
