@@ -1,35 +1,81 @@
-# Squelette : le membre responsable remplace les services bidons (voir README.md)
 services:
   mongo:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
+    image: mongo:6.0
     container_name: mongo
-    command: ["sleep", "infinity"]
+    command: ["mongod", "--bind_ip_all"]
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
     networks:
       net5g:
         ipv4_address: "${MONGO_IP}"
+
   core:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
+    image: hopital5g-core:test
     container_name: core
-    command: ["sleep", "infinity"]
+    command: ["/opt/core/scripts/start-core.sh"]
+    restart: unless-stopped
+    volumes:
+      - ./generated/common:/etc/open5gs:ro
+      - ./scripts/start-core.sh:/opt/core/scripts/start-core.sh:ro
+    depends_on:
+      - mongo
     networks:
       net5g:
         ipv4_address: "${CORE_IP}"
+
   upf1:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
+    image: hopital5g-core:test
     container_name: upf1
-    command: ["sleep", "infinity"]
+    command: ["/opt/core/scripts/start-upf1.sh"]
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    volumes:
+      - ./generated/slicing/upf1.yaml:/etc/open5gs/upf.yaml:ro
+      - ./scripts/start-upf.sh:/opt/core/scripts/start-upf.sh:ro
+      - ./scripts/start-upf1.sh:/opt/core/scripts/start-upf1.sh:ro
+    depends_on:
+      - core
     networks:
       net5g:
         ipv4_address: "${UPF1_IP}"
+
+    environment:
+      URLLC_SUBNET: "${URLLC_SUBNET}"
+      URLLC_GW: "${URLLC_GW}"
   upf2:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
+    image: hopital5g-core:test
     container_name: upf2
-    command: ["sleep", "infinity"]
+    command: ["/opt/core/scripts/start-upf2.sh"]
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    volumes:
+      - ./generated/slicing/upf2.yaml:/etc/open5gs/upf.yaml:ro
+      - ./scripts/start-upf.sh:/opt/core/scripts/start-upf.sh:ro
+      - ./scripts/start-upf2.sh:/opt/core/scripts/start-upf2.sh:ro
+    depends_on:
+      - core
     networks:
       net5g:
         ipv4_address: "${UPF2_IP}"
 
+    environment:
+      MMTC_SUBNET: "${MMTC_SUBNET}"
+      MMTC_GW: "${MMTC_GW}"
 networks:
   net5g:
     external: true
     name: net5g
+
+volumes:
+  mongo_data:
