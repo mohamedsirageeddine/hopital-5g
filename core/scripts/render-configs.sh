@@ -22,7 +22,7 @@ set +a
 
 mapfile -t REQUIRED_VARS < <(
     grep -RhoE '\$\{[A-Z][A-Z0-9_]*\}' \
-        "$CONFIG_DIR/common" "$CONFIG_DIR/slicing" |
+        "$CONFIG_DIR/common" "$CONFIG_DIR/slicing" "$CONFIG_DIR/noslicing" |
     sed 's/[${}]//g' | sort -u
 )
 
@@ -33,13 +33,22 @@ for var in "${REQUIRED_VARS[@]}"; do
     fi
 done
 
-mkdir -p "$OUTPUT_DIR/common" "$OUTPUT_DIR/slicing"
+mkdir -p "$OUTPUT_DIR/common" "$OUTPUT_DIR/slicing" "$OUTPUT_DIR/noslicing"
 
 for file in "$CONFIG_DIR"/common/*.yaml.tpl; do
     [[ -f "$file" ]] || continue
+
+    filename="$(basename "$file" .yaml.tpl)"
+
+    envsubst < "$file" > "$OUTPUT_DIR/common/$filename.yaml"
+
+    echo "Rendered: common/$filename.yaml"
+done
+for file in "$CONFIG_DIR"/noslicing/*.yaml.tpl; do
+    [[ -f "$file" ]] || continue
     name="$(basename "$file" .tpl)"
-    envsubst < "$file" > "$OUTPUT_DIR/common/$name"
-    echo "Rendered: common/$name"
+    envsubst < "$file" > "$OUTPUT_DIR/noslicing/$name"
+    echo "Rendered: noslicing/$name"
 done
 
 for file in "$CONFIG_DIR"/slicing/*.yaml.tpl; do

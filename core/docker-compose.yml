@@ -1,3 +1,4 @@
+
 services:
   mongo:
     image: mongo:6.0
@@ -16,7 +17,7 @@ services:
     command: ["/opt/core/scripts/start-core.sh"]
     restart: unless-stopped
     volumes:
-      - ./generated/common:/etc/open5gs:ro
+      - ./generated/active:/etc/open5gs:ro
       - ./scripts/start-core.sh:/opt/core/scripts/start-core.sh:ro
     depends_on:
       - mongo
@@ -36,21 +37,26 @@ services:
     sysctls:
       net.ipv4.ip_forward: "1"
     volumes:
-      - ./generated/slicing/upf1.yaml:/etc/open5gs/upf.yaml:ro
+      - ./generated/active/upf1.yaml:/etc/open5gs/upf.yaml:ro
       - ./scripts/start-upf.sh:/opt/core/scripts/start-upf.sh:ro
       - ./scripts/start-upf1.sh:/opt/core/scripts/start-upf1.sh:ro
     depends_on:
       - core
+    environment:
+      SLICING_MODE: "${SLICING_MODE}"
+      URLLC_SUBNET: "${URLLC_SUBNET}"
+      URLLC_GW: "${URLLC_GW}"
+      MMTC_SUBNET: "${MMTC_SUBNET}"
+      MMTC_GW: "${MMTC_GW}"
     networks:
       net5g:
         ipv4_address: "${UPF1_IP}"
 
-    environment:
-      URLLC_SUBNET: "${URLLC_SUBNET}"
-      URLLC_GW: "${URLLC_GW}"
   upf2:
     image: hopital5g-core:test
     container_name: upf2
+    profiles:
+      - slicing
     command: ["/opt/core/scripts/start-upf2.sh"]
     restart: unless-stopped
     cap_add:
@@ -60,18 +66,18 @@ services:
     sysctls:
       net.ipv4.ip_forward: "1"
     volumes:
-      - ./generated/slicing/upf2.yaml:/etc/open5gs/upf.yaml:ro
+      - ./generated/active/upf2.yaml:/etc/open5gs/upf.yaml:ro
       - ./scripts/start-upf.sh:/opt/core/scripts/start-upf.sh:ro
       - ./scripts/start-upf2.sh:/opt/core/scripts/start-upf2.sh:ro
     depends_on:
       - core
+    environment:
+      MMTC_SUBNET: "${MMTC_SUBNET}"
+      MMTC_GW: "${MMTC_GW}"
     networks:
       net5g:
         ipv4_address: "${UPF2_IP}"
 
-    environment:
-      MMTC_SUBNET: "${MMTC_SUBNET}"
-      MMTC_GW: "${MMTC_GW}"
 networks:
   net5g:
     external: true
@@ -79,3 +85,4 @@ networks:
 
 volumes:
   mongo_data:
+
