@@ -1,6 +1,6 @@
 
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENV_FILE="$ROOT_DIR/.env"
@@ -21,7 +21,7 @@ required_vars=(
     URLLC_5QI MMTC_5QI
     IMSI_URLLC_START N_URLLC
     IMSI_MMTC_START N_MMTC
-    KEY OPC
+    KEY OPC SLICING_MODE
 )
 
 for var in "${required_vars[@]}"; do
@@ -30,6 +30,15 @@ for var in "${required_vars[@]}"; do
         exit 1
     fi
 done
+
+if [[ "$SLICING_MODE" == "on" ]]; then
+    EFFECTIVE_URLLC_5QI="$URLLC_5QI"
+elif [[ "$SLICING_MODE" == "off" ]]; then
+    EFFECTIVE_URLLC_5QI=9
+else
+    echo "ERROR: SLICING_MODE must be on or off"
+    exit 1
+fi
 
 [[ "$KEY" =~ ^[[:xdigit:]]{32}$ ]] || {
     echo "ERROR: Invalid KEY format"
@@ -41,7 +50,6 @@ done
     exit 1
 }
 
-# Validate IMSI ranges and numeric configuration.
 for var in MCC MNC URLLC_SST MMTC_SST URLLC_5QI MMTC_5QI \
            IMSI_URLLC_START N_URLLC IMSI_MMTC_START N_MMTC; do
     [[ "${!var}" =~ ^[0-9]+$ ]] || {
@@ -50,7 +58,6 @@ for var in MCC MNC URLLC_SST MMTC_SST URLLC_5QI MMTC_5QI \
     }
 done
 
-# Validate IMSI length and prevent overlapping ranges.
 [[ ${#IMSI_URLLC_START} -eq 15 && ${#IMSI_MMTC_START} -eq 15 ]] || {
     echo "ERROR: IMSI must contain 15 digits"
     exit 1
@@ -61,14 +68,12 @@ if (( 10#$N_URLLC < 1 || 10#$N_MMTC < 1 )); then
     exit 1
 fi
 
-# Pass credentials to mongosh through environment variables.
 export SUBSCRIBER_KEY="$KEY"
 export SUBSCRIBER_OPC="$OPC"
 
 docker exec \
     -e SUBSCRIBER_KEY \
     -e SUBSCRIBER_OPC \
-    -e PROVISION_MODE="${1:-all}" \
     -e IMSI_URLLC_START="$IMSI_URLLC_START" \
     -e N_URLLC="$N_URLLC" \
     -e IMSI_MMTC_START="$IMSI_MMTC_START" \
@@ -77,9 +82,10 @@ docker exec \
     -e MMTC_SST="$MMTC_SST" \
     -e URLLC_DNN="$URLLC_DNN" \
     -e MMTC_DNN="$MMTC_DNN" \
-    -e URLLC_5QI="$URLLC_5QI" \
+    -e URLLC_5QI="$EFFECTIVE_URLLC_5QI" \
     -e MMTC_5QI="$MMTC_5QI" \
     mongo mongosh --quiet --eval '
+
 const db5g = db.getSiblingDB("open5gs");
 const col = db5g.getCollection("subscribers");
 
@@ -139,27 +145,34 @@ function makeSubscriber(imsi, sst, dnn, fiveQi, arp) {
 
 function provision(start, count, sst, dnn, fiveQi, arp, label) {
     let inserted = 0;
-    let existing = 0;
+    let updated = 0;
 
     for (let i = 0; i < Number(count); i++) {
         const imsi = (BigInt(start) + BigInt(i)).toString();
+        const existing = col.findOne({ imsi: imsi });
 
-        const result = col.updateOne(
-            { imsi: imsi },
-            { $setOnInsert: makeSubscriber(imsi, sst, dnn, fiveQi, arp) },
-            { upsert: true }
-        );
-
-        if (result.upsertedCount === 1) inserted++;
-        else existing++;
+        if (existing) {
+            col.updateOne(
+                { imsi: imsi },
+                {
+                    $set: {
+                        "slice.0.session.0.qos.index": NumberInt(fiveQi)
+                    }
+                }
+            );
+            updated++;
+        } else {
+            col.insertOne(makeSubscriber(imsi, sst, dnn, fiveQi, arp));
+            inserted++;
+        }
     }
 
-    print(`${label}: inserted=${inserted}, existing=${existing}`);
+    print(`${label}: inserted=${inserted}, updated=${updated}, 5QI=${fiveQi}`);
 }
 
 provision(
     process.env.IMSI_URLLC_START,
-    process.env.PROVISION_MODE === "test-urlcc" ? 1 : process.env.N_URLLC,
+    process.env.N_URLLC,
     process.env.URLLC_SST,
     process.env.URLLC_DNN,
     process.env.URLLC_5QI,
@@ -169,7 +182,7 @@ provision(
 
 provision(
     process.env.IMSI_MMTC_START,
-    process.env.PROVISION_MODE === "test-urlcc" ? 0 : process.env.N_MMTC,
+    process.env.N_MMTC,
     process.env.MMTC_SST,
     process.env.MMTC_DNN,
     process.env.MMTC_5QI,
@@ -181,3 +194,4 @@ print("Total subscribers: " + col.countDocuments());
 '
 
 unset SUBSCRIBER_KEY SUBSCRIBER_OPC
+
