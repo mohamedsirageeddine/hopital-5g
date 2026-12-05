@@ -5,16 +5,12 @@ services:
     container_name: ran
     init: true
     env_file: ../.env
-    cap_add:
-      - NET_ADMIN
-    devices:
-      - /dev/net/tun:/dev/net/tun
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
     ulimits:
-      nofile:
-        soft: 65536
-        hard: 65536
+      nofile: {soft: 65536, hard: 65536}
     volumes:
-      - ./config:/opt/ran:ro          # dev : modifier un template sans rebuild
+      - ./config:/opt/ran:ro
       - ../app-urllc/scripts:/scripts/urllc:ro
       - ../app-iot/scripts:/scripts/iot:ro
       - ../results:/results
