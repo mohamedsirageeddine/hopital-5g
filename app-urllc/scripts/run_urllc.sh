@@ -73,10 +73,10 @@ for ((i=0; i<RUNS; i++)); do
   wait "$B" || { echo "iperf3 robot a échoué" >&2; exit 1; }
   wait "$P" || { echo "ping a échoué; voir $F.ping.txt" >&2; exit 1; }
 
-  J1=$(jq -r '.end.sum_received.jitter_ms // .end.sum.jitter_ms // 0' "$F.ecg.json")
-  J2=$(jq -r '.end.sum_received.jitter_ms // .end.sum.jitter_ms // 0' "$F.robot.json")
-  L1=$(jq -r '.end.sum_received.lost_percent // .end.sum.lost_percent // 0' "$F.ecg.json")
-  L2=$(jq -r '.end.sum_received.lost_percent // .end.sum.lost_percent // 0' "$F.robot.json")
+  J1=$(jq -er '.end.sum_received.jitter_ms // .end.sum.jitter_ms' "$F.ecg.json")
+  J2=$(jq -er '.end.sum_received.jitter_ms // .end.sum.jitter_ms' "$F.robot.json")
+  L1=$(jq -er '.end.sum_received.lost_percent // .end.sum.lost_percent' "$F.ecg.json")
+  L2=$(jq -er '.end.sum_received.lost_percent // .end.sum.lost_percent' "$F.robot.json")
   PK=$(jq -r '.end.sum_sent.packets // .end.sum.packets // 0' "$F.ecg.json")
   BR=$(jq -r '.end.sum_sent.bits_per_second // .end.sum.bits_per_second // 0' "$F.robot.json")
   [[ "$PK" -gt 0 ]] || { echo "Statistiques iperf3 absentes" >&2; exit 1; }
