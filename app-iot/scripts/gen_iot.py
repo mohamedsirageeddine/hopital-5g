@@ -15,6 +15,14 @@ def mmtc_ifaces():
 
 sent, lock = 0, threading.Lock()
 
+def write_sent():
+    open("/tmp/iot_sent.tmp", "w").write(str(sent))
+    os.replace("/tmp/iot_sent.tmp", "/tmp/iot_sent")
+
+def reporter():  # écrit le nombre de messages envoyés, toutes les 0,5 s
+    while True:
+        write_sent(); time.sleep(0.5)
+
 def worker(ue_id, ifc):
     global sent
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -29,6 +37,8 @@ def worker(ue_id, ifc):
         time.sleep(PERIOD)
 
 ifs = [None] * FAKE if FAKE else mmtc_ifaces()
+threading.Thread(target=reporter, daemon=True).start()
 ths = [threading.Thread(target=worker, args=(i, f)) for i, f in enumerate(ifs)]
 [t.start() for t in ths]; [t.join() for t in ths]
+write_sent()
 print(f"SENT={sent} UES={len(ifs)}")
