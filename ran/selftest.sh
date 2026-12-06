@@ -40,7 +40,7 @@ if [ "$n_m" -eq 5 ]; then ok "5 interfaces mMTC (10.46.x)"; else bad "mMTC : $n_
 
 # Trafic réel à travers la 5G
 U=$(docker exec ran list_ues.sh | grep urllc | head -1 | cut -d, -f1)
-if docker exec ran ping -c 2 -W 2 -I "$U" 10.10.0.10 >/dev/null 2>&1; then
+if [ -n "$U" ] && docker exec ran ping -c 2 -W 2 -I "$U" 10.10.0.10 >/dev/null 2>&1; then
   ok "ping via $U (tunnel 5G)"
 else
   bad "ping via $U"
