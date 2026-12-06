@@ -1,19 +1,17 @@
-# Slice mMTC et analyse (membre 5)
+# app-iot (membre 5) : slice mMTC, capteurs IoT et analyse
 
-Dossier propriétaire : **app-iot/** - seul le membre 5 le modifie (voir .github/CODEOWNERS).
+## Démarrer (depuis la racine du dépôt)
+    docker compose -f app-iot/docker-compose.yml --env-file .env up -d --build
 
-## Démarrer / arrêter / tester
-```bash
-./create-network.sh        # une fois, à la racine
-docker compose -f app-iot/docker-compose.yml --env-file .env up -d
-docker compose -f app-iot/docker-compose.yml --env-file .env down
-./app-iot/selftest.sh           # doit afficher OK
-```
+## Arrêter
+    docker compose -f app-iot/docker-compose.yml --env-file .env down
 
-## Contenu du dossier
-TODO (membre 5) : décrire les fichiers.
+## Tester
+    ./app-iot/selftest.sh     # affiche OK ou KO
 
-## Contrats à respecter
-- Aucune IP, aucune clé en dur : tout vient du .env (variables en MAJUSCULES).
-- Conteneurs de ce dossier : app-iot
-- Formats CSV et règles communes : docs/ARCHITECTURE.md
+## Contenu
+- receiver.py : récepteur UDP (port 6000), un compteur par ue_id.
+  Signaux : USR1 = écrire /tmp/iot_stats.json, USR2 = remise à zéro
+  (docker kill -s USR1 app-iot).
+- scripts/gen_iot.py : générateur de capteurs (un socket par UE sur uesimtunX).
+  Mode test sans 5G : IOT_FAKE_UES=20.
