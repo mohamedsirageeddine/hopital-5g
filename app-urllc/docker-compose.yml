@@ -1,9 +1,10 @@
-# Squelette : le membre responsable remplace les services bidons (voir README.md)
 services:
   app-urllc:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
+    build: .
+    image: hopital5g-urllc:test
     container_name: app-urllc
-    command: ["sleep", "infinity"]
+    init: true
+    env_file: ../.env
     networks:
       net5g:
         ipv4_address: "${URLLC_IP}"
