@@ -35,6 +35,11 @@ cd "$CORE_DIR"
 
 # Ensure MongoDB is running without recreating it.
 docker compose --env-file ../.env up -d mongo
+echo "Waiting for MongoDB..."
+for _ in $(seq 1 60); do
+  docker exec mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break
+  sleep 1
+done
 
 # Stop Core and UPFs before changing subscriber QoS.
 docker compose --env-file ../.env stop core upf1 upf2
