@@ -21,3 +21,14 @@ git clone <url> && cd hopital-5g
 | k8s/ | 1 | Kubernetes (k3s) |
 | results/ | tous | CSV de mesures, figures |
 | docs/ | tous | Architecture, rapport |
+
+## Démarrage rapide (après un clone)
+```bash
+git clone https://github.com/mohamedsirageeddine/hopital-5g.git && cd hopital-5g
+./scripts/start-all.sh on       # réseau, images, coeur, RAN, app-urllc, test d'enregistrement (mode on = slicing)
+./scripts/start-all.sh off      # mode sans slicing
+./scripts/launch-ues.sh 100     # 5 UE URLLC + 100 UE mMTC (paliers 10, 50, 100, 200, 500)
+```
+Prérequis : Docker et Docker Compose v2, accès Internet, droits sudo (module SCTP). La première exécution construit l'image
+UERANSIM (environ 6 minutes). Après tout redémarrage du coeur, relancer les UE avec `./scripts/launch-ues.sh`.
+Les fichiers écrits dans `results/` par les conteneurs appartiennent à root : pour les supprimer, utiliser `sudo`.
