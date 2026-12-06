@@ -1,14 +1,9 @@
-# Squelette : le membre responsable remplace les services bidons (voir README.md)
 services:
   app-iot:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
+    build: .
+    image: ${IMAGE_REGISTRY}/hopital5g-iot:${IMAGE_TAG}
     container_name: app-iot
-    command: ["sleep", "infinity"]
-    networks:
-      net5g:
-        ipv4_address: "${IOT_IP}"
-
-networks:
-  net5g:
-    external: true
-    name: net5g
+    env_file: ../.env
+    restart: unless-stopped
+    networks: {net5g: {ipv4_address: "${IOT_IP}"}}
+networks: {net5g: {external: true, name: net5g}}
