@@ -20,7 +20,7 @@ case "$SC:$MODE" in
   S1:on) [[ "$N" -eq 0 ]] || usage ;;
   S2:on) [[ "$N" =~ ^(10|50|100|200|500)$ ]] || usage ;;
   S3:off) [[ "$N" =~ ^(10|50|100|200|500)$ ]] || usage ;;
-  S4:off) [[ "$N" -eq 500 ]] || usage ;;
+  S4:on|S4:off) [[ "$N" -eq 500 ]] || usage ;;
   S5:on) ;;
   *) usage ;;
 esac
