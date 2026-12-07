@@ -33,7 +33,11 @@ mkdir -p "$DIR"
 
 echo "===== $SC $MODE $N UE ====="
 
-./scripts/launch-ues.sh "$N" | tee "$DIR/enregistrement.log"
+if [ "${KEEP_UES:-0}" = "1" ]; then
+    echo "Conservation des UE existants" | tee "$DIR/enregistrement.log"
+else
+    ./scripts/launch-ues.sh "$N" | tee "$DIR/enregistrement.log"
+fi
 
 docker exec ran list_ues.sh > "$DIR/ue-avant.csv"
 
