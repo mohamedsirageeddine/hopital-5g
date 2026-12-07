@@ -169,3 +169,48 @@ comme préliminaires.
 
 Un taux de perte observé nul ne garantit pas
 une fiabilité absolue du réseau.
+
+## Validation du scénario S5
+
+Date : 7 décembre 2026.
+
+Configuration :
+- Network slicing ON.
+- 5 UE URLLC.
+- 100 UE mMTC.
+- 3 répétitions.
+
+Résultats :
+- Latence moyenne RTT : 3.102 ms.
+- Latence maximale observée : 233.624 ms.
+- Gigue moyenne : 0.551 ms.
+- Pertes ECG : 0 %.
+- Pertes robot : 0 %.
+- Pertes ICMP : 0 %.
+- Paquets ECG : 64455.
+- Paquets robot : 103125.
+- Paquets ICMP : 3000.
+
+Chronologie UTC :
+- 09:39:02 : arrêt UPF2.
+- 09:39:28 : redémarrage UPF2.
+- 09:39:35 : 100 sessions mMTC rétablies.
+
+Durée de la panne : environ 26 secondes.
+Rétablissement après redémarrage : environ 7 secondes.
+Durée totale : environ 33 secondes.
+
+Conclusion :
+Les flux URLLC testés restent opérationnels pendant
+la panne UPF2. Aucune perte UDP ou ICMP observée.
+Les 100 sessions mMTC sont rétablies sans relancement
+manuel des UE.
+
+Limites :
+- Pics de latence supérieurs à 10 ms.
+- Erreurs HTTP 504 PCF/SCP observées.
+- Nombre de paquets ECG inférieur à 100000.
+- Rétablissement applicatif IoT non vérifié.
+
+Fichier de résultats :
+results/urllc/S5_on_100.csv
