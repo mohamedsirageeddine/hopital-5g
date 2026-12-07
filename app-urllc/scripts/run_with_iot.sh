@@ -71,7 +71,7 @@ echo "Debut URLLC : $(date -Iseconds)" | tee -a "$DIR/chronologie.log"
 
 docker exec ran \
     /scripts/urllc/run_urllc.sh "$SC" "$MODE" "$N" 5 \
-    > "$DIR/urllc.log" 2>&1 &
+    2>&1 | tee "$DIR/urllc.log" &
 
 UP=$!
 
