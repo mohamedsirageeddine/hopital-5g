@@ -66,7 +66,7 @@ for ((i=0; i<RUNS; i++)); do
   E=$!
   nr-binder "$IP" iperf3 -c "$URLLC_IP" -p "$IPERF_ROBOT_PORT" -u -b 5M -l 1000 -t 55 -J > "$F.robot.json" &
   B=$!
-  ping -q -c 1000 -i 0.05 -I "$IFC" "$URLLC_IP" > "$F.ping.txt" 2>&1 &
+  ping -c 1000 -i 0.05 -I "$IFC" "$URLLC_IP" > "$F.ping.txt" 2>&1 &
   P=$!
 
   wait "$E" || { echo "iperf3 ECG a échoué" >&2; exit 1; }
@@ -110,3 +110,6 @@ echo "Paquets ECG cumulés dans cette série: $TOTAL"
 if (( RUNS >= 5 && TOTAL < 100000 )); then
   echo "ATTENTION: moins de 100000 paquets ECG; cible de pertes non validée." >&2
 fi
+
+# Permissions des fichiers de resultats
+chmod -R a+rwX /results/urllc /results/prom
