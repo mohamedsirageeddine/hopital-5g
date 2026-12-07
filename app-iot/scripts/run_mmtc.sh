@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage (depuis la racine, sur l hote) : app-iot/scripts/run_mmtc.sh <S2|S3|S4> <n_mmtc>
-# variables : RUNS (defaut 5), WINDOW (defaut 60 s)
+# variables : RUNS (defaut 5), WINDOW (defaut 60 s, minimum 20 pour un test)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 R_IN="${RUNS:-}"; W_IN="${WINDOW:-}"
@@ -21,15 +21,7 @@ res() {  # somme RAM (Mo) et CPU (%) des conteneurs actifs
       if (v ~ /GiB/) { sub("GiB","",v); v*=1024 } else if (v ~ /MiB/) { sub("MiB","",v) }
       else if (v ~ /KiB/) { sub("KiB","",v); v/=1024 } else { sub("B","",v); v/=1048576 }
       ram+=v }
-    END { printf "%.1f,%.1f", ram, cpu }'
-}
-
-snap() {  # affiche : recus octets duree envoyes (meme ordre a chaque appel)
-  docker kill -s USR1 app-iot >/dev/null; sleep 1
-  local st se
-  st=$(docker exec app-iot python3 -c "import json;d=json.load(open('/tmp/iot_stats.json'));print(sum(d['recv'].values()),d['bytes'],d['duration'])")
-  se=$(docker exec ran cat /tmp/iot_sent)
-  echo "$st $se"
+    END { printf "%.1f,%.1f\n", ram, cpu }'
 }
 
 echo "== $SC ($MODE) palier $N : lancement des UE"
@@ -40,34 +32,38 @@ taux=$(awk -v r="$reg" -v n="$N" 'BEGIN{printf "%.1f\n", r/n*100}')
 
 ENVOPT=()
 [ "$SC" = S4 ] && ENVOPT=(-e "IOT_PERIOD_S=${IOT_SAT_PERIOD_S:-0.05}")
-docker exec ran rm -f /tmp/iot_sent
-docker kill -s USR2 app-iot >/dev/null
-docker exec -d "${ENVOPT[@]}" ran python3 /scripts/iot/gen_iot.py $((RUNS*WINDOW+30))
-sleep 3
 
 LOG="/tmp/run_urllc_${SC}_${N}.log"
 docker exec ran bash /scripts/urllc/run_urllc.sh "$SC" "$MODE" "$N" "$RUNS" > "$LOG" 2>&1 &
 UPID=$!
-sleep 5
-kill -0 "$UPID" 2>/dev/null || { echo "KO : run_urllc.sh est arrete :"; cat "$LOG"; docker exec ran pkill -f gen_iot.py || true; exit 1; }
+sleep 3
+kill -0 "$UPID" 2>/dev/null || { echo "KO : run_urllc.sh est arrete :"; cat "$LOG"; exit 1; }
 
 echo "scenario,slicing,n_ue,run,timestamp,enregistres,taux_reussite_pct,temps_enreg_s,debit_agrege_mbps,perte_pct,ram_mo,cpu_pct" > "$OUT"
-read -r r0 b0 d0 s0 < <(snap)
+GL="/tmp/gen_${SC}_${N}.out"
 for r in $(seq 1 "$RUNS"); do
-  sleep "$WINDOW"
-  read -r r1 b1 d1 s1 < <(snap)
-  read -r debit perte < <(awk -v s="$((s1-s0))" -v rx="$((r1-r0))" -v b="$((b1-b0))" -v d1="$d1" -v d0="$d0" \
-    'BEGIN{t=d1-d0; p=(s>0)?(s-rx)/s*100:100; if(p<0)p=0; printf "%.3f %.3f\n", b*8/t/1e6, p}')
-  echo "$SC,$MODE,$N,$r,$(date -Iseconds),$reg,$taux,$duree,$debit,$perte,$(res)" >> "$OUT"
+  docker kill -s USR2 app-iot >/dev/null
+  docker exec "${ENVOPT[@]}" ran python3 /scripts/iot/gen_iot.py "$WINDOW" > "$GL" 2>&1 &
+  GP=$!
+  sleep $((WINDOW-8))
+  ressrc=$(res)
+  wait "$GP" || { echo "KO : gen_iot.py a echoue :"; cat "$GL"; exit 1; }
+  sleep 2
+  docker kill -s USR1 app-iot >/dev/null; sleep 1
+  sent=$(sed -nE 's/.*SENT=([0-9]+).*/\1/p' "$GL" | tail -n1)
+  [ -n "$sent" ] || { echo "KO : SENT introuvable :"; cat "$GL"; exit 1; }
+  stats=$(docker exec app-iot python3 -c "import json;d=json.load(open('/tmp/iot_stats.json'));print(sum(d['recv'].values()),d['bytes'])")
+  recv=${stats% *}; bytes=${stats#* }
+  calc=$(awk -v s="$sent" -v rx="$recv" -v b="$bytes" -v w="$WINDOW" 'BEGIN{p=(s>0)?(s-rx)/s*100:100; if(p<0)p=0; printf "%.3f %.3f\n", b*8/w/1e6, p}')
+  debit=${calc% *}; perte=${calc#* }
+  echo "$SC,$MODE,$N,$r,$(date -Iseconds),$reg,$taux,$duree,$debit,$perte,$ressrc" >> "$OUT"
   printf 'mmtc_registered_ue{scenario="%s",slicing="%s"} %s\nmmtc_throughput_mbps{scenario="%s",slicing="%s"} %s\nmmtc_loss_percent{scenario="%s",slicing="%s"} %s\n' \
     "$SC" "$MODE" "$reg" "$SC" "$MODE" "$debit" "$SC" "$MODE" "$perte" > results/prom/mmtc.prom.tmp
   mv results/prom/mmtc.prom.tmp results/prom/mmtc.prom
-  echo "fenetre $r/$RUNS : envoyes=$((s1-s0)) recus=$((r1-r0)) perte=${perte}% debit=${debit} Mb/s"
-  r0=$r1; b0=$b1; d0=$d1; s0=$s1
+  echo "fenetre $r/$RUNS : envoyes=$sent recus=$recv perte=${perte}% debit=${debit} Mb/s"
 done
 
 if ! wait "$UPID"; then echo "ATTENTION : run_urllc a echoue :"; tail -n 5 "$LOG"; fi
-docker exec ran pkill -f gen_iot.py || true
 docker exec ran stop_ues.sh >/dev/null 2>&1 || true
 echo "OK palier $N termine : $OUT"
 tail -n 3 "$LOG"
