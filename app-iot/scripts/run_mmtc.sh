@@ -1,17 +1,28 @@
 #!/usr/bin/env bash
-# usage (depuis la racine, sur l hote) : app-iot/scripts/run_mmtc.sh <S2|S3|S4> <n_mmtc>
-# variables : RUNS (defaut 5), WINDOW (defaut 60 s, minimum 20 pour un test)
+# usage (depuis la racine, sur l hote) : app-iot/scripts/run_mmtc.sh <S2|S3|S4> <n_mmtc> [on|off]
+# variables : RUNS (defaut 5), WINDOW (defaut 60 s, minimum 20), MMTC_ONLY=1 (sans mesures URLLC)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-R_IN="${RUNS:-}"; W_IN="${WINDOW:-}"
+R_IN="${RUNS:-}"; W_IN="${WINDOW:-}"; ONLY_IN="${MMTC_ONLY:-0}"
 set -a; source .env; set +a
 SC="${1:?S2, S3 ou S4}"; N="${2:?nombre de UE mMTC}"
-RUNS="${R_IN:-5}"; WINDOW="${W_IN:-60}"
-case "$SC" in S2) MODE=on;; S3|S4) MODE=off;; *) echo "scenario inconnu : $SC"; exit 1;; esac
+RUNS="${R_IN:-5}"; WINDOW="${W_IN:-60}"; ONLY="$ONLY_IN"
+case "$SC" in
+  S2) MODE=on;;
+  S3) MODE=off;;
+  S4) MODE="${3:?S4 demande on ou off}";;
+  *) echo "scenario inconnu : $SC"; exit 1;;
+esac
+[ "$MODE" = on ] || [ "$MODE" = off ] || { echo "mode inconnu : $MODE"; exit 1; }
+cur=$(grep '^SLICING_MODE=' .env | cut -d= -f2 || true)
+[ "$cur" = "$MODE" ] || { echo "KO : la plateforme est en mode $cur, il faut $MODE"; exit 1; }
 OUT="results/mmtc/${SC}_${MODE}_${N}.csv"
 
-if [ -e "$OUT" ] || [ -e "results/urllc/${SC}_${MODE}_${N}.csv" ]; then
-  echo "KO : un CSV existe deja pour $SC $N. Supprime-le : sudo rm -f results/*/${SC}_${MODE}_${N}.csv"; exit 1
+if [ -e "$OUT" ]; then
+  echo "KO : $OUT existe deja. Supprime-le : sudo rm -f $OUT"; exit 1
+fi
+if [ "$ONLY" != 1 ] && [ -e "results/urllc/${SC}_${MODE}_${N}.csv" ]; then
+  echo "KO : le CSV URLLC existe deja (membre 4). Utilise MMTC_ONLY=1 pour mesurer seulement le mMTC."; exit 1
 fi
 
 res() {  # somme RAM (Mo) et CPU (%) des conteneurs actifs
@@ -24,7 +35,7 @@ res() {  # somme RAM (Mo) et CPU (%) des conteneurs actifs
     END { printf "%.1f,%.1f\n", ram, cpu }'
 }
 
-echo "== $SC ($MODE) palier $N : lancement des UE"
+echo "== $SC ($MODE) palier $N : lancement des UE (MMTC_ONLY=$ONLY)"
 out=$(./scripts/launch-ues.sh "$N") || { echo "$out"; echo "KO : tous les UE ne se sont pas enregistres"; exit 1; }
 duree=$(echo "$out" | sed -nE 's/.*duree_s=([0-9]+).*/\1/p' | head -n1)
 reg=$(docker exec ran list_ues.sh | grep -c ',mmtc$' || true)
@@ -33,14 +44,17 @@ taux=$(awk -v r="$reg" -v n="$N" 'BEGIN{printf "%.1f\n", r/n*100}')
 ENVOPT=()
 [ "$SC" = S4 ] && ENVOPT=(-e "IOT_PERIOD_S=${IOT_SAT_PERIOD_S:-0.05}")
 
-LOG="/tmp/run_urllc_${SC}_${N}.log"
-docker exec ran bash /scripts/urllc/run_urllc.sh "$SC" "$MODE" "$N" "$RUNS" > "$LOG" 2>&1 &
-UPID=$!
-sleep 3
-kill -0 "$UPID" 2>/dev/null || { echo "KO : run_urllc.sh est arrete :"; cat "$LOG"; exit 1; }
+UPID=""
+LOG="/tmp/run_urllc_${SC}_${MODE}_${N}.log"
+if [ "$ONLY" != 1 ]; then
+  docker exec ran bash /scripts/urllc/run_urllc.sh "$SC" "$MODE" "$N" "$RUNS" > "$LOG" 2>&1 &
+  UPID=$!
+  sleep 3
+  kill -0 "$UPID" 2>/dev/null || { echo "KO : run_urllc.sh est arrete :"; cat "$LOG"; exit 1; }
+fi
 
 echo "scenario,slicing,n_ue,run,timestamp,enregistres,taux_reussite_pct,temps_enreg_s,debit_agrege_mbps,perte_pct,ram_mo,cpu_pct" > "$OUT"
-GL="/tmp/gen_${SC}_${N}.out"
+GL="/tmp/gen_${SC}_${MODE}_${N}.out"
 for r in $(seq 1 "$RUNS"); do
   docker kill -s USR2 app-iot >/dev/null
   docker exec "${ENVOPT[@]}" ran python3 /scripts/iot/gen_iot.py "$WINDOW" > "$GL" 2>&1 &
@@ -61,9 +75,17 @@ for r in $(seq 1 "$RUNS"); do
     "$SC" "$MODE" "$reg" "$SC" "$MODE" "$debit" "$SC" "$MODE" "$perte" > results/prom/mmtc.prom.tmp
   mv results/prom/mmtc.prom.tmp results/prom/mmtc.prom
   echo "fenetre $r/$RUNS : envoyes=$sent recus=$recv perte=${perte}% debit=${debit} Mb/s"
+  if [ -z "$(docker exec ran pgrep -x nr-gnb || true)" ]; then
+    echo "ATTENTION : le gNB s est arrete pendant la fenetre $r. Mesure interrompue."
+    docker exec ran pkill -f run_urllc.sh || true
+    exit 1
+  fi
 done
 
-if ! wait "$UPID"; then echo "ATTENTION : run_urllc a echoue :"; tail -n 5 "$LOG"; fi
+if [ -n "$UPID" ]; then
+  if ! wait "$UPID"; then echo "ATTENTION : run_urllc a echoue :"; tail -n 5 "$LOG"; fi
+fi
 docker exec ran stop_ues.sh >/dev/null 2>&1 || true
 echo "OK palier $N termine : $OUT"
-tail -n 3 "$LOG"
+[ -n "$UPID" ] && tail -n 3 "$LOG"
+exit 0
