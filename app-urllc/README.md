@@ -214,3 +214,71 @@ Limites :
 
 Fichier de résultats :
 results/urllc/S5_on_100.csv
+
+## Analyse et graphiques
+
+Installer les dépendances :
+
+    sudo apt-get install python3-matplotlib
+
+Générer les graphiques :
+
+    python3 app-urllc/scripts/plot_results.py
+
+Les figures sont disponibles dans app-urllc/figures/.
+
+## Etat des expériences
+
+- S1 : terminé.
+- S2 ON : cinq paliers terminés.
+- S3 OFF : 10, 50, 100 et 200 UE terminés.
+- S3 OFF 500 : reproduction demandée au membre 5.
+- S4 ON : terminé, objectifs partiellement non respectés.
+- S4 OFF : reproduction demandée au membre 5.
+- S5 : test fonctionnel de résilience terminé.
+
+## Rapport scientifique
+
+Voir docs/report/partie-4-slice-urllc.md.
+
+Les échecs expérimentaux sont documentés et aucune
+mesure manquante n'est remplacée par une valeur fictive.
+
+## Déploiement Kubernetes
+
+### Construction et chargement de l'image
+
+    docker build -t hopital5g-urllc:test ./app-urllc
+    minikube image load hopital5g-urllc:test
+
+### Déploiement
+
+    minikube kubectl -- create namespace 5g-hopital --dry-run=client -o yaml | minikube kubectl -- apply -f -
+
+    minikube kubectl -- apply -k app-urllc -n 5g-hopital
+
+### Vérification
+
+    minikube kubectl -- rollout status deployment/app-urllc -n 5g-hopital
+
+    minikube kubectl -- get pods,svc -n 5g-hopital
+
+### Tests UDP
+
+    minikube kubectl -- exec -n 5g-hopital deployment/app-urllc -- iperf3 -c app-urllc -p 5201 -u -b 100K -l 32 -t 5
+
+    minikube kubectl -- exec -n 5g-hopital deployment/app-urllc -- iperf3 -c app-urllc -p 5202 -u -b 5M -l 1000 -t 5
+
+### Résultats validés
+
+- Trois noeuds Kubernetes Ready.
+- Pod app-urllc Running 1/1.
+- Trois serveurs iperf3 opérationnels.
+- ECG : 99 kbit/s, gigue 0.077 ms, perte 0 %.
+- Robot : 4.94 Mbit/s, gigue 4.442 ms, perte 0 %.
+
+La validation applicative est réussie.
+La gigue du robot dépasse néanmoins 2 ms.
+L'intégration complète avec le coeur 5G et le RAN
+reste à vérifier.
+

@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-urllc
+  labels:
+    app: app-urllc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app-urllc
+  template:
+    metadata:
+      labels:
+        app: app-urllc
+    spec:
+      containers:
+        - name: app-urllc
+          image: hopital5g-urllc:test
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: IPERF_ECG_PORT
+              value: "5201"
+            - name: IPERF_ROBOT_PORT
+              value: "5202"
+            - name: IPERF_SPARE_PORT
+              value: "5203"
+          ports:
+            - name: ecg-tcp
+              containerPort: 5201
+              protocol: TCP
+            - name: ecg-udp
+              containerPort: 5201
+              protocol: UDP
+            - name: robot-tcp
+              containerPort: 5202
+              protocol: TCP
+            - name: robot-udp
+              containerPort: 5202
+              protocol: UDP
+            - name: spare-tcp
+              containerPort: 5203
+              protocol: TCP
+            - name: spare-udp
+              containerPort: 5203
+              protocol: UDP
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  for p in 5201 5202 5203; do
+                    ss -lnt | grep -q ":$p " || exit 1
+                  done
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 16Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
