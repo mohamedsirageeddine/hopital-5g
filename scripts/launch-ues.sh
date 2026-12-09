@@ -7,7 +7,7 @@ N="${1:?usage: $0 <N_mmtc>}"
 docker exec ran stop_ues.sh >/dev/null 2>&1 || true
 sleep 5
 # Si le coeur n'a jamais accepté de gNB depuis son démarrage, le gNB actuel est périmé : on le relance.
-if ! docker logs core 2>&1 | grep -q "gNB-N2 accepted"; then
+if ! docker logs --since "$(docker inspect -f "{{.State.StartedAt}}" core)" core 2>&1 | grep -q "gNB-N2 accepted"; then
   docker exec ran pkill -x nr-gnb 2>/dev/null || true
   sleep 2
 fi
