@@ -1,42 +1,18 @@
-# Squelette : le membre responsable remplace les services bidons (voir README.md)
-services:
-  prometheus:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
-    container_name: prometheus
-    command: ["sleep", "infinity"]
-    networks:
-      net5g:
-        ipv4_address: "${PROM_IP}"
-  grafana:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
-    container_name: grafana
-    command: ["sleep", "infinity"]
-    networks:
-      net5g:
-        ipv4_address: "${GRAFANA_IP}"
-  cadvisor:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
-    container_name: cadvisor
-    command: ["sleep", "infinity"]
-    networks:
-      net5g:
-        ipv4_address: "${CADVISOR_IP}"
-  node-exporter:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
-    container_name: node-exporter
-    command: ["sleep", "infinity"]
-    networks:
-      net5g:
-        ipv4_address: "${NODEEXP_IP}"
-  blackbox-exporter:
-    image: alpine:3.20            # BIDON : remplacer par l'image réelle
-    container_name: blackbox-exporter
-    command: ["sleep", "infinity"]
-    networks:
-      net5g:
-        ipv4_address: "${BLACKBOX_IP}"
-
-networks:
-  net5g:
-    external: true
-    name: net5g
+{"services":{
+"prometheus":{"image":"prom/prometheus:latest","container_name":"prometheus","restart":"unless-stopped",
+"command":["--config.file=/etc/prometheus/prometheus.yml","--web.enable-lifecycle"],
+"volumes":["./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro","./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro"],
+"networks":{"net5g":{"ipv4_address":"${PROM_IP}"}}},
+"grafana":{"image":"grafana/grafana:latest","container_name":"grafana","restart":"unless-stopped",
+"environment":["GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}"],
+"volumes":["./grafana/provisioning:/etc/grafana/provisioning:ro","./grafana/dashboards:/var/lib/grafana/dashboards:ro"],
+"networks":{"net5g":{"ipv4_address":"${GRAFANA_IP}"}}},
+"cadvisor":{"image":"gcr.io/cadvisor/cadvisor:latest","container_name":"cadvisor","restart":"unless-stopped","privileged":true,
+"volumes":["/:/rootfs:ro","/var/run:/var/run:ro","/sys:/sys:ro","/var/lib/docker/:/var/lib/docker:ro"],
+"networks":{"net5g":{"ipv4_address":"${CADVISOR_IP}"}}},
+"node-exporter":{"image":"prom/node-exporter:latest","container_name":"node-exporter","restart":"unless-stopped",
+"command":["--collector.textfile.directory=/textfile"],"volumes":["../results/prom:/textfile:ro"],
+"networks":{"net5g":{"ipv4_address":"${NODEEXP_IP}"}}},
+"blackbox":{"image":"prom/blackbox-exporter:latest","container_name":"blackbox","restart":"unless-stopped",
+"cap_add":["NET_RAW"],"networks":{"net5g":{"ipv4_address":"${BLACKBOX_IP}"}}}},
+"networks":{"net5g":{"external":true}}}

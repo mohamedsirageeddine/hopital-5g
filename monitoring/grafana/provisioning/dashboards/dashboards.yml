@@ -1,0 +1,2 @@
+{"apiVersion":1,"providers":[{"name":"hopital5g","folder":"Hopital 5G","type":"file",
+"disableDeletion":false,"options":{"path":"/var/lib/grafana/dashboards"}}]}

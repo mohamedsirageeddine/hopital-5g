@@ -1,0 +1,12 @@
+{"global":{"scrape_interval":"5s","evaluation_interval":"5s"},"rule_files":["/etc/prometheus/alerts.yml"],
+"scrape_configs":[
+{"job_name":"prometheus","static_configs":[{"targets":["localhost:9090"]}]},
+{"job_name":"amf","static_configs":[{"targets":["${CORE_IP}:${AMF_METRICS_PORT}"]}]},
+{"job_name":"smf","static_configs":[{"targets":["${CORE_IP}:${SMF_METRICS_PORT}"]}]},
+{"job_name":"upf1","static_configs":[{"targets":["${UPF1_IP}:${UPF1_METRICS_PORT}"]}]},
+{"job_name":"upf2","static_configs":[{"targets":["${UPF2_IP}:${UPF2_METRICS_PORT}"]}]},
+{"job_name":"cadvisor","static_configs":[{"targets":["${CADVISOR_IP}:8080"]}]},
+{"job_name":"node","static_configs":[{"targets":["${NODEEXP_IP}:9100"]}]},
+{"job_name":"blackbox_upf2","metrics_path":"/probe","params":{"module":["icmp"]},"static_configs":[{"targets":["${UPF2_IP}"]}],
+"relabel_configs":[{"source_labels":["__address__"],"target_label":"__param_target"},
+{"target_label":"__address__","replacement":"${BLACKBOX_IP}:9115"}]}]}

@@ -1,19 +1,23 @@
-# Monitoring et dashboards (membre 6)
-
-Dossier propriétaire : **monitoring/** - seul le membre 6 le modifie (voir .github/CODEOWNERS).
-
-## Démarrer / arrêter / tester
-```bash
-./create-network.sh        # une fois, à la racine
+# Monitoring (membre 6)
+Prometheus (10.10.0.60), Grafana (.61), cAdvisor (.62), node-exporter (.63), blackbox (.64).
+## Démarrer
+./scripts/start-all.sh on
+# la plateforme doit tourner (réseau net5g)
+./monitoring/render.sh
+# génère prometheus.yml depuis le .env
 docker compose -f monitoring/docker-compose.yml --env-file .env up -d
+## Arrêter
 docker compose -f monitoring/docker-compose.yml --env-file .env down
-./monitoring/selftest.sh           # doit afficher OK
-```
-
-## Contenu du dossier
-TODO (membre 6) : décrire les fichiers.
-
-## Contrats à respecter
-- Aucune IP, aucune clé en dur : tout vient du .env (variables en MAJUSCULES).
-- Conteneurs de ce dossier : prometheus grafana cadvisor node-exporter blackbox-exporter
-- Formats CSV et règles communes : docs/ARCHITECTURE.md
+## Tester
+./monitoring/selftest.sh
+# affiche OK ou KO
+## Ouvrir Grafana depuis un PC (aucun port publié)
+ssh -L 3000:10.10.0.61:3000 -L 9090:10.10.0.60:9090 utilisateur@IP-VM
+Puis http://localhost:3000 (admin / admin) et http://localhost:9090.
+## Contenu
+- Dashboard « Hopital 5G - Supervision » provisionné automatiquement : état des fonctions,
+alerte UPF2, UE et gNB, sessions PDU, latence / gigue / pertes URLLC (seuils 10 ms, 2 ms,
+0,001 %), CPU et RAM par conteneur.
+- Alerte `UPF2Down` : `up{job="upf2"} == 0` pendant 15 s (mode ON uniquement).
+- Les valeurs URLLC viennent de `results/prom/*.prom` (écrits par run_urllc.sh),
+lus par node-exporter (textfile collector).
