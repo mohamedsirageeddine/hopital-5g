@@ -28,6 +28,7 @@ git clone https://github.com/mohamedsirageeddine/hopital-5g.git && cd hopital-5g
 ./scripts/start-all.sh on       # réseau, images, coeur, RAN, app-urllc, test d'enregistrement (mode on = slicing)
 ./scripts/start-all.sh off      # mode sans slicing
 ./scripts/launch-ues.sh 100     # 5 UE URLLC + 100 UE mMTC (paliers 10, 50, 100, 200, 500)
+./scripts/launch-ues-progressive.sh 500   # 200 UE et plus : enregistrement par lots de 50 (évite le plantage de nr-gnb)
 ```
 Prérequis : Docker et Docker Compose v2, accès Internet, droits sudo (module SCTP). La première exécution construit l'image
 UERANSIM (environ 6 minutes). Après tout redémarrage du coeur, relancer les UE avec `./scripts/launch-ues.sh`.
