@@ -11,9 +11,9 @@ chmod +x core/scripts/*.sh ran/*.sh app-urllc/*.sh app-urllc/scripts/*.sh script
 ./create-network.sh
 
 echo "== Construction des images"
-docker build -q -t hopital5g-core:test core/
-docker compose -f ran/docker-compose.yml --env-file .env build
-docker compose -f app-urllc/docker-compose.yml --env-file .env build
+docker build -q -t hopital5g-core:test core/ || docker image inspect hopital5g-core:test >/dev/null
+docker compose -f ran/docker-compose.yml --env-file .env build || docker image inspect hopital5g-ran:test >/dev/null
+docker compose -f app-urllc/docker-compose.yml --env-file .env build || docker image inspect hopital5g-urllc:test >/dev/null
 
 echo "== Coeur (mode $MODE)"
 docker compose -f core/docker-compose.yml --env-file .env up -d mongo
