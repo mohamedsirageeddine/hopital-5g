@@ -36,8 +36,15 @@ res() {  # somme RAM (Mo) et CPU (%) des conteneurs actifs
 }
 
 echo "== $SC ($MODE) palier $N : lancement des UE (MMTC_ONLY=$ONLY)"
-out=$(./scripts/launch-ues.sh "$N") || { echo "$out"; echo "KO : tous les UE ne se sont pas enregistres"; exit 1; }
+if [ "${KEEP_UES:-0}" = 1 ]; then
+  out="UE conserves duree_s=0"
+else
+  LAUNCH=./scripts/launch-ues.sh
+  if [ "$N" -gt 100 ]; then LAUNCH=./scripts/launch-ues-progressive.sh; fi
+  out=$("$LAUNCH" "$N") || { echo "$out"; echo "KO : tous les UE ne se sont pas enregistres"; exit 1; }
+fi
 duree=$(echo "$out" | sed -nE 's/.*duree_s=([0-9]+).*/\1/p' | head -n1)
+duree=${duree:-0}
 reg=$(docker exec ran list_ues.sh | grep -c ',mmtc$' || true)
 taux=$(awk -v r="$reg" -v n="$N" 'BEGIN{printf "%.1f\n", r/n*100}')
 
