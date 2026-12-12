@@ -83,10 +83,14 @@ au format Prometheus.
 
 ## 4. Résultats et captures
 
-Les mesures ont été réalisées le 7 décembre 2026.
+Les mesures initiales ont été réalisées le 7 décembre 2026.
+Les configurations S3 OFF 500 et S4 OFF 500 ont été
+complétées le 12 décembre 2026 sur la VM du membre 4,
+avec les nouveaux scripts de lancement progressif
+disponibles au commit 14c3585.
 
-Douze configurations sur quatorze ont produit des
-résultats exploitables, soit 58 répétitions.
+Les quatorze configurations expérimentales ont produit
+des résultats exploitables, soit 68 répétitions.
 
 | Scenario | Mode | mMTC | Runs | RTT moy. ms | RTT max ms | Gigue ms | Perte % |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -100,9 +104,9 @@ résultats exploitables, soit 58 répétitions.
 | S3 | OFF | 50 | 5 | 0.725 | 7.680 | 0.0820 | 0 |
 | S3 | OFF | 100 | 5 | 3.679 | 1212.486 | 0.1115 | 0.273455 |
 | S3 | OFF | 200 | 5 | 1.938 | 61.845 | 0.3011 | 0 |
-| S3 | OFF | 500 | - | - | - | - | - |
+| S3 | OFF | 500 | 5 | 2.229 | 163.754 | 0.4050 | 0.003724 |
 | S4 | ON | 500 | 5 | 54.357 | 2010.511 | 1.3995 | 0.311149 |
-| S4 | OFF | 500 | - | - | - | - | - |
+| S4 | OFF | 500 | 5 | 84.385 | 1222.259 | 4.3937 | 1.106172 |
 | S5 | ON | 100 | 3 | 3.102 | 233.624 | 0.5515 | 0 |
 
 Le débit robot mesuré côté émetteur est proche de
@@ -134,7 +138,7 @@ Aucune perte UDP n'a été observée pendant les
 
 ### 4.3 Scénario S3 - Slicing OFF
 
-Les paliers 10, 50, 100 et 200 UE sont terminés.
+Les cinq paliers 10, 50, 100, 200 et 500 UE sont terminés.
 
 À 100 UE, le RTT moyen est de 3,679 ms et le
 maximum atteint 1212,486 ms.
@@ -145,23 +149,60 @@ Ces observations suggèrent un avantage du slicing ON
 à certains paliers, sans permettre d'établir
 une causalité certaine.
 
-Le palier 500 UE n'a pas été validé sur la VM
-utilisée par le membre 4.
+Le palier 500 UE a été réalisé le 12 décembre 2026
+sur la VM du membre 4 avec 107425 paquets ECG émis.
+
+- RTT moyen : 2.229 ms.
+- RTT maximal : 163.754 ms.
+- Gigue moyenne : 0.4050 ms.
+- Perte UDP moyenne : 0.003724 %.
+
+La quatrième répétition présente une perte UDP
+de 0,018618 %. L'objectif moyen de fiabilité
+n'est donc pas respecté pour cette configuration.
 
 ### 4.4 Scénario S4 - Forte charge
 
-Le scénario ON a été réalisé avec 500 UE mMTC
-et une période d'émission IoT configurée à 50 ms.
+Les configurations ON et OFF ont été réalisées avec
+500 UE mMTC et une période IoT configurée à 50 ms.
 
-Le RTT moyen atteint 54,357 ms et le taux moyen
-de perte UDP atteint 0,311149 %.
+| Indicateur | ON | OFF |
+|---|---:|---:|
+| RTT moyen (ms) | 54.357 | 84.385 |
+| RTT maximal (ms) | 2010.511 | 1222.259 |
+| Gigue moyenne (ms) | 1.3995 | 4.3937 |
+| Perte UDP moyenne (%) | 0.311149 | 1.106172 |
 
-Les objectifs de latence moyenne et de fiabilité
-ne sont donc pas respectés.
+Le mode OFF dépasse les trois objectifs QoS.
+Le mode ON dépasse les objectifs de latence moyenne
+et de fiabilité, mais respecte l'objectif moyen de gigue.
 
-Les résultats montrent que le slicing ne suffit pas à garantir les objectifs sous forte charge. La contention des ressources partagées constitue une hypothèse explicative.
+Les réductions descriptives observées en mode ON sont :
 
-La configuration OFF reste à reproduire.
+- RTT moyen : 35.6 %.
+- Gigue moyenne : 68.1 %.
+- Pertes UDP moyennes : 71.9 %.
+
+Le slicing améliore les indicateurs moyens observés,
+mais ne garantit pas le respect des objectifs URLLC
+sous forte charge.
+
+La configuration OFF a produit cinq répétitions
+et 107422 paquets ECG émis.
+Le générateur IoT a déclaré 1290411 messages émis.
+
+Les mesures ON et OFF ont été réalisées à des dates
+et versions différentes du projet. Les charges réellement
+émises diffèrent également. Ces comparaisons sont donc
+descriptives et ne démontrent pas une causalité certaine.
+
+La contention des ressources partagées constitue
+une hypothèse explicative, sans identification
+formelle du composant responsable.
+
+Aucune limitation artificielle à 12 Mbit/s
+n'a été appliquée à ces mesures.
+
 
 ### 4.5 Scénario S5 - Résilience
 
@@ -182,7 +223,9 @@ La reprise applicative IoT n'a pas été vérifiée.
 
 ### 4.6 Graphiques
 
-Les quatre graphiques comparent les scenarios S2 et S3 sous charge IoT normale. Les points manquants ne sont pas interpolés.
+Les quatre premiers graphiques comparent S2 et S3
+sous charge IoT normale pour les cinq paliers.
+Quatre autres graphiques comparent S4 ON et OFF.
 
 ![Latence](../../app-urllc/figures/latence.png)
 
@@ -192,6 +235,16 @@ Les quatre graphiques comparent les scenarios S2 et S3 sous charge IoT normale. 
 
 ![Debit](../../app-urllc/figures/debit.png)
 
+
+#### Comparaison S4 ON/OFF
+
+![Latence S4](../../app-urllc/figures/s4_latence.png)
+
+![Gigue S4](../../app-urllc/figures/s4_gigue.png)
+
+![Pertes S4](../../app-urllc/figures/s4_pertes.png)
+
+![Debit S4](../../app-urllc/figures/s4_debit.png)
 
 ### 4.7 Validation Kubernetes
 
@@ -270,8 +323,37 @@ de la limite PID ni destruction OOM.
 
 La cause exacte n'est pas établie.
 
-Les deux scénarios restants ont été transmis
-au membre 5 pour reproduction indépendante.
+### Reprise des expériences le 12 décembre 2026
+
+L'équipe a introduit un script de lancement progressif
+qui redémarre le gNB avant l'enregistrement des UE.
+
+La vérification générale a obtenu 29 OK et 0 KO,
+avec 505 UE en ON et OFF.
+
+En mode OFF, UPF1 possède 505 sessions et UPF2 est arrêté.
+En mode ON, UPF1 possède 5 sessions et UPF2 en possède 500.
+
+S3 OFF 500 a ensuite produit cinq mesures exploitables.
+
+La première tentative S4 OFF 500 a échoué au niveau
+de la connexion de contrôle iperf3 (Bad file descriptor).
+Le CSV ne contenait aucune mesure exploitable.
+
+Une erreur de segmentation du gNB et des erreurs
+HTTP 504 SCP/PCF ont également été observées.
+Le lien causal exact avec l'échec iperf3 n'est pas établi.
+
+La tentative incomplète a été archivée.
+Un redémarrage en mode OFF et un nouvel enregistrement
+progressif par lots de 50 ont permis de réaliser les
+cinq répétitions S4 OFF.
+
+Les deux configurations manquantes sont désormais
+complétées sur la VM du membre 4.
+
+Environnement : 4 vCPU, 7,2 Gio de RAM.
+Les preuves et journaux des essais sont conservés localement.
 
 ## 6. Limites et améliorations
 
@@ -285,7 +367,12 @@ au membre 5 pour reproduction indépendante.
   une fiabilité absolue.
 - S5 comporte trois répétitions et environ 64455
   datagrammes ECG émis, sous le seuil de 100000.
-- Les scénarios OFF à 500 UE restent non validés.
+- Les scénarios OFF à 500 UE sont terminés, mais
+  les objectifs de performance ne sont pas tous respectés.
+- Les dernières mesures utilisent une version plus récente du projet.
+- Cinq UE URLLC sont enregistrés, mais les mesures
+  sont effectuées depuis un seul UE URLLC sélectionné.
+- Les volumes IoT réellement émis peuvent différer selon les essais.
 - Les essais sont séquentiels et sensibles aux
   conditions de la VM.
 - Le déploiement applicatif Kubernetes est validé.
@@ -305,5 +392,14 @@ Le slicing améliore certains résultats sous charge
 mMTC, mais ne garantit pas systématiquement les
 objectifs de latence et de fiabilité.
 
-Les résultats manquants devront être intégrés
-après reproduction des expériences bloquées.
+Les 14 configurations et les 68 répétitions sont
+désormais disponibles.
+
+Les anciens blocages ont été dépassés grâce au
+lancement progressif et au redémarrage du gNB.
+Cela ne démontre pas la disparition définitive
+des problèmes de stabilité.
+
+Une validation intégrée sous Kubernetes et des
+mesures comparatives dans des conditions strictement
+identiques constituent les perspectives du travail.

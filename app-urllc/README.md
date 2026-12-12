@@ -15,8 +15,8 @@ avec et sans network slicing.
 - Latence moyenne RTT < 10 ms
 - Gigue UDP < 2 ms
 - Pertes UDP < 0.001 %
-- 5 répétitions par condition
-- Minimum 100000 paquets cumulés
+- 5 répétitions par condition, sauf S5 : 3 répétitions
+- Minimum 100000 paquets ECG cumulés par série QoS
 
 ## Architecture
 
@@ -40,7 +40,7 @@ Les paramètres réseau sont fournis par le .env.
 - docker-compose.yml : configuration Docker.
 - selftest.sh : validation fonctionnelle.
 - scripts/run_urllc.sh : mesures et export CSV.
-- k8s/ : manifestes Kubernetes à compléter.
+- k8s/ : manifestes Kubernetes applicatifs validés.
 
 ## Démarrage de la plateforme
 
@@ -109,6 +109,28 @@ Exemple S3 avec 10 UE mMTC :
 
     docker exec ran /scripts/urllc/run_urllc.sh S3 off 10 5
 
+### Mesures à 500 UE
+
+Utiliser le lancement progressif fourni par l'équipe :
+
+    ./scripts/start-all.sh off
+    docker compose -f app-iot/docker-compose.yml --env-file .env up -d --build
+    ./scripts/launch-ues-progressive.sh 500
+    ./app-urllc/selftest.sh
+    ./app-iot/selftest.sh
+
+Pour S3 :
+
+    KEEP_UES=1 ./app-urllc/scripts/run_with_iot.sh S3 off 500
+
+Pour S4, redémarrer et enregistrer les UE avec la même procédure,
+puis exécuter :
+
+    KEEP_UES=1 ./app-urllc/scripts/run_with_iot.sh S4 off 500
+
+Ne pas écraser les CSV existants.
+Utiliser une copie de mesure séparée pour les reproductions.
+
 Le trafic IoT doit être actif pour valider
 les scénarios sous charge S2, S3 et S4.
 
@@ -151,12 +173,16 @@ Arrêter uniquement app-urllc :
 
 - Conteneur URLLC : fonctionnel.
 - Tunnel 5G : fonctionnel.
-- Selftest en mode OFF : réussi.
-- S1 : mesuré, pertes non conformes sur plusieurs runs.
-- S2 : mesures préliminaires de 10 à 200 UE.
-- Palier 500 : crash nr-gnb à diagnostiquer.
-- S3, S4 et S5 : validation restante.
-- Kubernetes : à compléter.
+- Vérification générale du 12 décembre 2026 : 29 OK, 0 KO.
+- Enregistrement de 500 UE mMTC et 5 UE URLLC : réussi en ON et OFF.
+- S1 : terminé, aucune perte UDP observée.
+- S2 : cinq configurations terminées.
+- S3 : cinq configurations terminées.
+- S4 : configurations ON et OFF terminées.
+- S5 : test fonctionnel de résilience terminé.
+- Kubernetes : validation applicative réussie.
+- Intégration 5G complète sous Kubernetes : reste à vérifier.
+
 
 ## Limites
 
@@ -225,17 +251,31 @@ Générer les graphiques :
 
     python3 app-urllc/scripts/plot_results.py
 
-Les figures sont disponibles dans app-urllc/figures/.
+Les huit figures sont disponibles dans app-urllc/figures/.
+Quatre figures comparent S2 et S3 et quatre autres
+comparent S4 ON et OFF sous forte charge.
 
 ## Etat des expériences
 
-- S1 : terminé.
-- S2 ON : cinq paliers terminés.
-- S3 OFF : 10, 50, 100 et 200 UE terminés.
-- S3 OFF 500 : reproduction demandée au membre 5.
-- S4 ON : terminé, objectifs partiellement non respectés.
-- S4 OFF : reproduction demandée au membre 5.
-- S5 : test fonctionnel de résilience terminé.
+Bilan au 12 décembre 2026 :
+
+- 14 configurations expérimentales sur 14.
+- 68 répétitions exploitables.
+- S3 OFF 500 : réalisé sur la VM du membre 4.
+- S4 OFF 500 : réalisé sur la VM du membre 4.
+- Aucun scénario expérimental manquant.
+
+| Scénario | Etat |
+|---|---|
+| S1 | Terminé |
+| S2 ON | 5/5 configurations |
+| S3 OFF | 5/5 configurations |
+| S4 ON/OFF | 2/2 configurations |
+| S5 | Test fonctionnel terminé |
+
+La réalisation des expériences ne signifie pas que
+tous les objectifs QoS sont respectés.
+
 
 ## Rapport scientifique
 
