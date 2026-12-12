@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-iot
+  labels:
+    app: app-iot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app-iot
+  template:
+    metadata:
+      labels:
+        app: app-iot
+    spec:
+      containers:
+        - name: app-iot
+          image: ghcr.io/mohamedsirageeddine/hopital5g-iot:0.1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: IOT_RECEIVER_PORT
+              value: "6000"
+          ports:
+            - name: iot-udp
+              containerPort: 6000
+              protocol: UDP
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - grep -qi ':1770 ' /proc/net/udp
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
