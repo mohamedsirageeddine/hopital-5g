@@ -15,4 +15,4 @@
 "networks":{"net5g":{"ipv4_address":"${NODEEXP_IP}"}}},
 "blackbox":{"image":"prom/blackbox-exporter:latest","container_name":"blackbox","restart":"unless-stopped",
 "cap_add":["NET_RAW"],"networks":{"net5g":{"ipv4_address":"${BLACKBOX_IP}"}}}},
-"networks":{"net5g":{"external":true}}}
+"networks":{"net5g":{"external":true,"name":"net5g"}}}
