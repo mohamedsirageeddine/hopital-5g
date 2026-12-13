@@ -4,7 +4,7 @@ Module « 5G and Beyond ». Voir `docs/ARCHITECTURE.md` pour l'architecture et l
 
 ## Démarrage rapide
 ```bash
-git clone <url> && cd hopital-5g
+git clone https://github.com/mohamedsirageeddine/hopital-5g && cd hopital-5g
 ./scripts/up.sh              # crée le réseau net5g puis docker compose up -d
 ./scripts/selftest-all.sh    # OK / KO pour chaque dossier
 ./scripts/down.sh
