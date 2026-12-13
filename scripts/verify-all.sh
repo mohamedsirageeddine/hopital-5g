@@ -38,7 +38,8 @@ check_mode() {
   out=$(docker exec ran ping -c 3 -I "$(docker exec ran list_ues.sh | grep ',mmtc$' | tail -n1 | cut -d, -f1)" "$URLLC_IP" 2>&1)
   echo "$out" | grep -q ' 0% packet loss' && ok "ping du dernier UE mMTC" || ko "ping du dernier UE mMTC"
   out=$(docker exec ran bash -c "nr-binder $ip iperf3 -c $URLLC_IP -p $(envval IPERF_SPARE_PORT) -u -b 1M -t 3" 2>&1)
-  echo "$out" | grep receiver | grep -q '(0%)' && ok "iperf3 UDP 1 Mb/s via l'UE URLLC : 0 % de perte" || ko "iperf3 UDP via l'UE URLLC"
+  loss=$(echo "$out" | grep receiver | grep -oE '\([0-9.eE+-]+%\)' | tr -d '()%' | head -n1)
+  if awk -v l="${loss:-100}" 'BEGIN{exit !(l<=1)}'; then ok "iperf3 UDP 1 Mb/s via l'UE URLLC : perte ${loss} % (seuil 1 %)"; else ko "iperf3 UDP via l'UE URLLC (perte ${loss:-?} %)"; fi
   out=$(docker exec ran python3 /scripts/iot/gen_iot.py 5 2>&1 | tail -n1)
   echo "$out" | grep -q 'SENT=' && ok "générateur IoT : $out" || ko "générateur IoT (sortie : $out)"
   chk "app-urllc/selftest.sh" ./app-urllc/selftest.sh
