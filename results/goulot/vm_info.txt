@@ -1,0 +1,6 @@
+Thu Dec 10 03:28:26 PM UTC 2026
+VM : 8 vCPU
+               total        used        free      shared  buff/cache   available
+Mem:            11Gi       980Mi       9.5Gi       2.3Mi       1.1Gi        10Gi
+7.0.0-44-generic
+Docker version 29.1.3, build 29.1.3-0ubuntu4.1
