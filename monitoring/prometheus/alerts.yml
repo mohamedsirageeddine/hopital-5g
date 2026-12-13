@@ -1,0 +1,10 @@
+groups:
+  - name: hopital5g
+    rules:
+      - alert: UPF2Down
+        expr: up{job="upf2"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "UPF2 (slice mMTC) est arrêté"
